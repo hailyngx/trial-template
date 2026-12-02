@@ -83,3 +83,26 @@ class LLM:
 def text_of(resp) -> str:
     """Concatenate the text blocks of a response (skips thinking/tool blocks)."""
     return "".join(getattr(b, "text", "") for b in getattr(resp, "content", []) if getattr(b, "type", "") == "text").strip()
+
+
+def structured(llm: "LLM", *, system: str, user, schema: dict, model: str = MODEL, effort: str = EFFORT,
+               max_tokens: int = 16000, timeout: float = 120, cache: bool = True) -> dict:
+    """One call that returns JSON matching `schema` (structured outputs via output_config.format).
+
+    schema: a JSON Schema object with "additionalProperties": false and "required" on every object.
+    Returns the parsed dict. Raises ValueError on refusal / max_tokens / unparsable output, so the
+    caller can record a note and keep the spend visible.
+    """
+    import json
+    params = dict(model=model, max_tokens=max_tokens, system=system,
+                  messages=[{"role": "user", "content": user}],
+                  output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}})
+    if cache:
+        params["cache_control"] = {"type": "ephemeral"}
+    resp = llm.create(timeout=timeout, **params)
+    if resp.stop_reason in ("refusal", "max_tokens"):
+        raise ValueError(f"stop_reason={resp.stop_reason}")
+    try:
+        return json.loads(text_of(resp))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"unparsable JSON: {e}") from e

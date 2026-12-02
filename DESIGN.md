@@ -13,12 +13,6 @@ Also tracked, but not the target: $/task, p50/p95 latency, <quality judge>, <oth
 ## Non-goals (today)
 - <...>
 
-## Risks and guardrails
-- **Untrusted input:** <which text the model reads that a third party could write: user text, item names, reviews, web pages>
-- **Actions:** <what the system can change or send, and which of those a person must confirm>
-- **Private data:** <what it can see>. If untrusted input, actions and private data all apply, say how they're kept apart.
-- **Worst plausible failure:** <e.g. a confident wrong answer, overspend> → <the check that catches it>
-
 ## Clarifying questions for the interviewer
 1. <Which error costs more: X or Y?>
 2. <What counts as success on ambiguous inputs?>

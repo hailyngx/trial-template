@@ -16,5 +16,5 @@ description: Code-freeze checklist (default 3:30pm) - stop features, confirm the
    limitations. Anyone in the room should be able to rerun it.
 5. **Demo:** one happy path and one interesting failure, with exact commands written down.
    Record a backup screen capture.
-6. **NOTES.md:** make sure every run has its row, and add a "what I'd do next" list ranked by value per hour.
+6. **NOTES.md:** make sure every run has its row, and add a "what I'd do next" list ranked by value per hour. Log the top 3–5 with `/slide-note next`, and 2–3 `question` entries for the interviewers.
 7. Commit (`git commit -am "Freeze"`). Then run `/present`.

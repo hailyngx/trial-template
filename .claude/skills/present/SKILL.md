@@ -18,15 +18,16 @@ results row.
 6. Error analysis: the root cause, with baseline vs. after examples side by side.
 7. Decisions and tradeoffs: "Chose X over Y because…; revisit if…" (4–5 rows).
 8. How I worked: the review that caught bugs before money was spent, guardrails, total spend.
-9. Production system design: diagram plus 3–4 numbered tradeoffs, including the guardrails from
-   DESIGN.md's "Risks and guardrails" (what's untrusted, what needs a person to confirm).
+9. Production system design: diagram plus 3–4 numbered tradeoffs.
 10. Next steps ranked by value per hour, with cost.
-    Pull 2–3 from the production list below, each with the trigger that would justify it.
 11. Open design decisions for the interviewers (2–3 cards).
 
 **Build:**
-- Copy layouts from `slides/build.py` into `slides/deck.py` (keep the CSS, helpers and JS), fill the
-  content, and run `python3 slides/deck.py`. Set the output name to `slides/deck.html`.
+- The deck is already mostly written: `python3 slides/deck.py` turns DESIGN.md, results/RESULTS.md and
+  every `/slide-note` entry (`slides/story.jsonl`) into `slides/deck.html`. Fill gaps by adding story
+  entries, not by hand-editing HTML.
+- For a custom slide (like the production system design), add it in `slides/deck.py` using the
+  helpers from `slides/build.py` (`node`, `group`, `edge`, `lab`, `figure`, `cards`).
 - Type floor: at least 24px body and at least 16px anywhere on a 1280×720 slide (18pt / 12pt).
   Don't shrink fonts to fit: cut words, or split the slide.
 - Every diagram uses `node / group / edge / lab`: blue only for the focus, a red edge for the failure
@@ -38,18 +39,3 @@ results row.
   `slides/check.js`. Fix everything it reports, then look at every slide by eye.
 - Record a backup demo (screen capture) and check it plays.
 - Commit the deck.
-
-## Production considerations (skipped today on purpose)
-Use these for slides 9–10 and in Q&A. Say each as "not built, because <today's evidence>; I'd add
-it when <trigger>, and measure it by <metric>". Never claim one is needed without a trigger: that's
-the same rule as invariant 6.
-
-| Not built today | When it becomes worth it | How you'd know it works |
-|---|---|---|
-| **Memory across sessions** (user preferences, past orders), with scopes, decay and conflict rules | Users repeat themselves across sessions; personalization is a stated goal | Repeat-request rate drops; no data leaks across users (test for it) |
-| **Context compaction** (summarize old turns, keep recent ones verbatim; put big outputs in files and load slices) | Conversations or tool loops get long enough that cost or quality degrades with length | Quality and $/task stay flat as turn count grows |
-| **Tool search / deferred tool loading** | Tool count grows past ~15–20, or tool definitions dominate input tokens | Input tokens per call drop with no loss in tool-choice accuracy |
-| **Decision traces** (log *why* the agent chose, not just what) for audit and precedent | Decisions need review, appeal or audit, or a team wants to learn from past cases | Reviewers can answer "why did it do X?" from the log alone |
-| **Online eval** (sample live traffic, judge it, feed failures back into the case set) | Real users, and drift between the eval set and live requests | Live score tracks the offline score; new failure types appear in the cases |
-
-Today's trace in `results/*.jsonl` is the starting point for the last two: say so.

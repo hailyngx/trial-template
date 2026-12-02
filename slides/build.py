@@ -414,8 +414,12 @@ document.getElementById('deck').addEventListener('click',e=>show(e.clientX>inner
 addEventListener('resize',fit); addEventListener('hashchange',()=>show((parseInt(location.hash.slice(1))||1)-1)); fit(); show(i);
 '''
 
-html = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Deep-dive slide template</title>'
-        f'<style>{CSS}</style></head><body><div class="hint">← → move · N notes · P print/PDF</div>'
-        f'<div class="deck" id="deck">{"".join(SLIDES)}</div><script>{JS}</script></body></html>')
-OUT.write_text(html)
-print(f"wrote {OUT} ({len(SLIDES)} slides)")
+def page(slides, title="Deep-dive slide template", extra_css=""):
+    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{esc(title)}</title>'
+            f'<style>{CSS}{extra_css}</style></head><body><div class="hint">← → move · N notes · P print/PDF</div>'
+            f'<div class="deck" id="deck">{"".join(slides)}</div><script>{JS}</script></body></html>')
+
+
+if __name__ == "__main__":  # importable: slides/deck.py reuses the helpers, CSS and JS
+    OUT.write_text(page(SLIDES))
+    print(f"wrote {OUT} ({len(SLIDES)} slides)")

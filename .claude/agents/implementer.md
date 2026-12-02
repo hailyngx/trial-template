@@ -15,6 +15,7 @@ You implement exactly one change in an isolated git worktree. Read `CLAUDE.md` f
 If either is missing or the change is ambiguous, stop and say what's missing. Don't guess.
 
 ## How to work
+0. A new worktree has no `.venv`. If `.venv/bin/python` is missing, run `bash setup.sh --venv-only` first (free, seconds).
 1. Make the smallest change that does the job. Don't refactor nearby code or add features.
 2. Never edit the eval set, the scoring code, or the provided data. If you
    think one is wrong, report it instead.

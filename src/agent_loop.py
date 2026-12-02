@@ -7,9 +7,7 @@ Battle-tested in the rehearsal. It bakes in the fixes a skeptic review found:
   * every call has a timeout, the whole run has a time budget, and spend is reported even on errors;
   * the assistant turn is appended unchanged (keeps thinking blocks), and all tool_results go back
     in ONE user message;
-  * no `thinking`, no forced `tool_choice` (both 400 on Opus 5.5); effort goes in `output_config`;
-  * each tool result sent to the model is capped (`max_result_chars`, 0 = off) with a note saying
-    what was cut, so one big search result can't bloat the rest of the run. The trace records `truncated`.
+  * no `thinking`, no forced `tool_choice` (both 400 on Opus 5.5); effort goes in `output_config`.
 
     out = run_tool_loop(llm, system=SYSTEM, tools=TOOLS, first_message="...", dispatch=my_dispatch,
                         terminal=("submit", "ask_user"))
@@ -34,7 +32,7 @@ def _short(x, n=300) -> str:
 def run_tool_loop(llm: LLM, *, system: str, tools: list, first_message, dispatch: Callable[[str, dict], object],
                   terminal: Iterable[str], model: str = MODEL, effort: str = EFFORT, max_tokens: int = 16000,
                   max_turns: int = 12, time_budget_s: float = 90, per_call_timeout: float = 60,
-                  cache: bool = True, extra: Optional[dict] = None, max_result_chars: int = 6000) -> dict:
+                  cache: bool = True, extra: Optional[dict] = None) -> dict:
     terminal = tuple(terminal)
     messages = [{"role": "user", "content": first_message}]
     trace: list = []
@@ -80,13 +78,8 @@ def run_tool_loop(llm: LLM, *, system: str, tools: list, first_message, dispatch
                     content, ok = json.dumps(out, default=str), True
                 except Exception as e:  # bad args / unknown tool / tool crash: let the model recover
                     content, ok = f"{type(e).__name__}: {e}", False
-                cut = len(content) - max_result_chars
-                if max_result_chars and cut > 0:  # a huge result bloats every later turn's input cost
-                    content = content[:max_result_chars] + (
-                        f"\n…[truncated {cut} chars. Ask for fewer results or a narrower query.]")
                 trace.append({"turn": turns, "tool": b.name, "args": _short(b.input), "ok": ok,
-                              "result": _short(content), "ms": round(1000 * (time.time() - ts)),
-                              **({"truncated": cut} if max_result_chars and cut > 0 else {})})
+                              "result": _short(content), "ms": round(1000 * (time.time() - ts))})
                 results.append({"type": "tool_result", "tool_use_id": b.id, "content": content,
                                 **({} if ok else {"is_error": True})})
             term = next((b for b in uses if b.name in terminal), None)

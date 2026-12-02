@@ -11,8 +11,6 @@ The system gets ONLY case["input"]. The scorer (evals/scorer.py) sees the case a
 
 Writes results/<HHMMSS>_<label>.jsonl (rows incl. usage + trace) and appends one row to results/RESULTS.md.
 A run with >10% infrastructure errors (network/timeout/overload) is labelled INVALID: never report it.
-With --trials > 1 it also reports consistency: the share of cases passing in ALL trials (pass^k),
-in at least one (pass@k), and the flaky case ids.
 """
 from __future__ import annotations
 
@@ -95,16 +93,7 @@ def summarize(rows: list, trials: int) -> dict:
     u = lambda k: sum((r.get("usage") or {}).get(k, 0) for r in rows)  # noqa: E731
     denom = u("input_tokens") + u("cache_read_input_tokens") + u("cache_creation_input_tokens")
     infra = sum(1 for r in rows if r["error"] and any(k in r["error"] for k in INFRA))
-    # Consistency across trials: a case that passes 2 of 3 times is a coin flip, and the mean hides it.
-    by_case = defaultdict(list)
-    for r in rows:
-        by_case[r.get("id")].append(r["passed"])
-    n = len(by_case) or 1
-    all_k = 100 * sum(all(v) for v in by_case.values()) / n   # pass^k: reliable every time
-    any_k = 100 * sum(any(v) for v in by_case.values()) / n   # pass@k: capable at least once
-    flaky = sorted(i for i, v in by_case.items() if any(v) and not all(v))
     return {"n_cases": len(rows) // max(trials, 1), "trials": trials,
-            "pass_all_trials": all_k, "pass_any_trial": any_k, "flaky": flaky,
             "rate": statistics.mean(rates), "std": statistics.pstdev(rates) if len(rates) > 1 else 0.0,
             "mean_score": statistics.mean(r["score"] for r in rows),
             "by_bucket": {b: 100 * sum(v) / len(v) for b, v in sorted(buckets.items())},
@@ -147,9 +136,6 @@ def main(argv=None) -> dict:
     print(f"\n== {label}  ({s['n_cases']} cases x {s['trials']} trials)")
     print(f"PASS RATE: {s['rate']:.1f}%" + (f"  (±{s['std']:.1f} across trials)" if a.trials > 1 else "")
           + f"   mean score {s['mean_score']:.3f}")
-    if a.trials > 1:
-        print(f"consistency: passes all {a.trials} trials {s['pass_all_trials']:.1f}%   at least one "
-              f"{s['pass_any_trial']:.1f}%   flaky: " + (" ".join(s["flaky"]) or "none"))
     print("by bucket:   " + "  ".join(f"{b} {v:.0f}%" for b, v in s["by_bucket"].items()))
     print(f"$ {s['total_cost']:.4f} total, {s['cost_per_case']:.4f}/case   LLM calls/case {s['llm_calls']:.1f}   "
           f"cache-read {s['cache_read_share']:.0f}%   latency p50 {s['p50_s']:.2f}s p95 {s['p95_s']:.2f}s   "
@@ -167,8 +153,7 @@ def main(argv=None) -> dict:
         if not table.exists():
             table.write_text("| time | run | n×trials | pass % | by bucket | $/case | calls | cache-read | p50 s | p95 s | errors | top failures |\n"
                              "|---|---|---|---|---|---|---|---|---|---|---|---|\n")
-        # same column count as before, so a table started earlier in the day stays aligned
-        std = f" ±{s['std']:.1f} · all-{a.trials} {s['pass_all_trials']:.1f}" if a.trials > 1 else ""
+        std = f" ±{s['std']:.1f}" if a.trials > 1 else ""
         buckets = " · ".join(f"{b} {v:.0f}" for b, v in s["by_bucket"].items())
         top = ", ".join(f"{k}×{v}" for k, v in list(s["fail_counts"].items())[:3]) or "-"
         with table.open("a") as f:

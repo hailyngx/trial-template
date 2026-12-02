@@ -18,6 +18,7 @@
 | any | Anything that calls the real API | `/paid-run` (you invoke it) | cost stated, INVALID checked, logged |
 | 3:30 | Freeze, confirm, README, demo | `/freeze` | tests pass, claim survived the skeptic |
 | 4:00 | Slides (11, design + tradeoffs) | `/present` | `slides/check.js` clean, notes on every slide |
+| always | Log anything worth telling | `/slide-note` | the deck builds itself from `slides/story.jsonl` |
 
 If more than 20 minutes go by without progress, cut scope, don't push harder. Narrate what you're
 doing and why. The interviewer reads the transcript as well as the code.
@@ -28,11 +29,15 @@ bash setup.sh                                                        # once: ven
 .venv/bin/python -m pytest -q                                        # kit + system tests (fake client, free)
 .venv/bin/python evals/check_cases.py                                # case file sanity (free)
 .venv/bin/python evals/run_eval.py --system evals.baselines:oracle --no-record   # harness proof (free)
+.venv/bin/python evals/failures.py [--bucket b] [--diff A.jsonl B.jsonl]   # failures with traces / which cases flipped (free)
+.venv/bin/python evals/calibrate_judge.py labels.jsonl              # judge vs your labels: agreement + kappa (free)
+.venv/bin/python evals/sweep.py --dry-run                           # model/effort sweep plan + cost estimate (free)
 .venv/bin/python smoke.py [ids]                                      # PAID: 3 cases, full usage
 .venv/bin/python evals/run_eval.py --system src.system:run --workers 4 --label "<what changed>"   # PAID
 .venv/bin/python evals/run_eval.py --system src.system:run --trials 3 --workers 4 --label "<claim>"  # PAID, for slides
 .venv/bin/python evals/run_eval.py --system src.system:run --ids c01 c02 --no-record              # PAID, debug, writes nothing
-python3 slides/deck.py && python3 -m http.server -d slides 8765      # build + serve the deck
+python3 slides/story.py add <kind> "<claim>" -b "..." [--metric/--flow/--example/--chose…]   # log for the deck (free)
+python3 slides/deck.py && python3 -m http.server -d slides 8765      # build the living deck + serve it
 ```
 **Paid commands** need the key, passed per command and never printed:
 `ANTHROPIC_API_KEY="$(security find-generic-password -s anthropic-api-key -w)" <command>`. If the
@@ -41,12 +46,16 @@ trial provides a key in the env, use that instead. Model and effort come from `T
 
 ## Layout
 - `src/llm.py`: **the only place the SDK is called.** Logs tokens, cache hits, $ and latency per call.
+- `src/llm.py: structured(...)`: one call that returns schema-valid JSON (`output_config.format`): the tool for extraction problems.
 - `src/agent_loop.py`: a hardened tool loop: terminal tools, one nudge, time budget, spend kept on errors, trace.
+- `src/judge.py`: yes/no LLM-judge criteria (Sonnet by default), reported next to the metric, never inside it. Calibrate first.
 - `src/system.py`: the system under test. Contract: `run(inp, ctx) -> {"output", "usage", "note"?, "trace"?}`.
 - `examples/agent_example.py`: how to wire tools into the contract.
-- `evals/`: `cases.jsonl`, `scorer.py` (**the metric**), `run_eval.py`, `baselines.py` (harness tests + floor), `check_cases.py`.
+- `evals/`: `cases.jsonl`, `scorer.py` (**the metric**), `run_eval.py`, `baselines.py` (harness tests + floor), `check_cases.py`,
+  `failures.py` (error-analysis viewer), `calibrate_judge.py`, `sweep.py` (model/effort sweep, paid).
 - `results/RESULTS.md`: one row per run (the ablation table). `results/*.jsonl`: per-case rows with traces.
-- `NOTES.md`: decision log, append-only. `DESIGN.md`: the one-pager. `slides/`: deck builder + `check.js`.
+- `NOTES.md`: decision log, append-only. `DESIGN.md`: the one-pager.
+- `slides/`: `story.py` (log), `deck.py` (living deck from DESIGN + RESULTS + story), `build.py` (19 layouts + diagram helpers), `check.js`.
 
 ## Invariants (break one and the result is worthless)
 1. **Never edit `evals/cases.jsonl` or `evals/scorer.py` to make a number go up.** A genuinely wrong
@@ -59,8 +68,6 @@ trial provides a key in the env, use that instead. Model and effort come from `T
    INVALID. Runs with more than 10% infra errors are never reported.
 5. **Numbers on slides need `--trials 3`,** or are labelled "single run". With n≈40, under ~5 points
    is noise. Always show the score per bucket: a system that always refuses can score well on the total.
-   With 3 trials, also quote the "passes all 3" rate (the runner prints it, with the flaky ids):
-   that's the reliability number. The mean alone hides cases that pass 2 times out of 3.
 6. **Simplest thing first.** Every added component (router, sub-agents, RAG, memory, judge) needs an
    error-analysis finding that justifies it.
 7. **No secrets** in code, logs, NOTES or chat. Keys come from the environment only.
@@ -81,6 +88,28 @@ trial provides a key in the env, use that instead. Model and effort come from `T
   commit. Run at most 2 at once, on different files. Review the diff, then `git merge refs/heads/<branch>`.
 - `skeptic` (Opus; reads and re-measures, changes no files): give it a claim and it tries to disprove
   it. Run it before every number goes on a slide, and at the freeze.
+- `triager` (Sonnet, read-only): right after a run with failures, it returns a root-cause table plus ONE
+  fix with the cases it should flip. Run it in parallel while you keep working.
+- `crosscheck` (Sonnet driving Codex CLI read-only, falls back to a fresh-context review): a second
+  opinion from another model family on the eval design, a merged change, or the final claim.
+  Use it at milestones only. Its findings are hypotheses until verified at file:line.
+
+## Driving Claude Code today (from the official best practices + practitioners)
+- **Give every task a check.** Ask for the command and its output as evidence, not "tests pass".
+- **Plan mode (Shift+Tab) before anything big;** review the plan, then let it run.
+- **Steer early.** Esc on drift. After 2 failed corrections, `/clear` and re-prompt with what you learned.
+- **Git commits are the checkpoints.** `/rewind` only covers Claude's file edits, not Bash.
+- **Context:** `/clear` between phases is safe (state lives in DESIGN.md, NOTES.md, RESULTS.md, story.jsonl).
+  Use `/compact <focus>` if a phase runs long. Check with `/context`.
+- **Effort:** default medium. Use `/effort high` for eval design and error analysis, `ultrathink` for one hard turn.
+- **Review with a fresh context** (skeptic, crosscheck, triager), never self-review. Tell reviewers "correctness only, skip style".
+- **Write the key eval cases yourself,** so the same model doesn't write the tests and the code. Check that the metric
+  separates good from bad outputs (oracle 100, none 0).
+- **At most 2–3 parallel lanes:** review is the bottleneck. Do risky ideas as a throwaway "scout" branch first.
+  Any worktree (desktop Worktree toggle, `claude -w`, `implementer`) starts without `.venv`: run
+  `bash setup.sh --venv-only` there first. How to open, track and merge lanes: `SETUP.md`.
+- **Mid-task messages steer, they don't queue.** To queue: "don't stop; when you're done, also …".
+- **Watch spend:** `/usage`, plus the optional status line in `hooks.example.json`.
 
 ## Gotchas we already paid for
 - An idle Mac sleep mid-run produced 36 connection "errors", and the timeouts never fired. Keep the

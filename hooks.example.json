@@ -1,0 +1,12 @@
+{
+  "_comment": "OPTIONAL and NOT ACTIVE. Review it, then merge into .claude/settings.json in your trial copy if you want it. The Stop hook makes Claude fix failing tests before ending a turn (exit 2 sends the output back to Claude). It's capped by Claude Code after repeated blocks. The status line shows model, context use and session cost. Keep hooks fast: unit tests only, never paid evals.",
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "cd \"${CLAUDE_PROJECT_DIR}\" && .venv/bin/python -m pytest -q -x 1>&2 || exit 2" } ] }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "jq -r '\"[\\(.model.display_name)] ctx \\(.context_window.used_percentage // 0)% · $\\(.cost.total_cost_usd // 0)\"'"
+  }
+}

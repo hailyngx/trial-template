@@ -115,25 +115,56 @@ def test_harness_baselines():
         assert all(r["passed"] is expect for r in rows), fn.__name__
 
 
-def test_runner_reports_consistency_across_trials():
-    def row(i, t, ok):
-        return {"id": i, "trial": t, "passed": ok, "bucket": "b", "failed": [], "score": float(ok),
-                "cost_usd": 0, "llm_calls": 0, "latency_s": 1, "usage": {}, "error": None}
-    pattern = {"a": (1, 1, 1), "b": (1, 0, 1), "c": (0, 0, 0), "d": (0, 0, 1)}
-    rows = [row(i, t, bool(v[t])) for i, v in pattern.items() for t in range(3)]
-    s = run_eval.summarize(rows, 3)
-    assert s["pass_all_trials"] == 25.0 and s["pass_any_trial"] == 75.0 and s["flaky"] == ["b", "d"]
+def test_structured_sends_schema_and_parses():
+    from src.llm import structured
+    c = FakeClient([resp(text('{"a": 1}'), stop="end_turn")])
+    out = structured(LLM(c), system="S", user="u", schema={"type": "object", "properties": {"a": {"type": "integer"}},
+                                                             "required": ["a"], "additionalProperties": False})
+    kw = c.kwargs[0]
+    assert out == {"a": 1} and kw["output_config"]["format"]["type"] == "json_schema" and "effort" in kw["output_config"]
+    import pytest
+    with pytest.raises(ValueError):
+        structured(LLM(FakeClient([resp(stop="refusal")])), system="S", user="u", schema={})
 
 
-def test_big_tool_results_are_capped_for_the_model_not_the_tool():
-    def big(name, args):
-        return {"rows": "x" * 10000}
-    c = FakeClient([resp(tu("lookup")), resp(tu("finish", answer="x"))])
-    out = agent_loop.run_tool_loop(LLM(c), system="S", tools=TOOLS, first_message="hi", dispatch=big,
-                                   terminal=("finish", "ask_user"), max_result_chars=500)
-    sent = c.kwargs[1]["messages"][-1]["content"][0]["content"]
-    assert len(sent) < 600 and "truncated" in sent and out["trace"][0]["truncated"] > 9000
-    c = FakeClient([resp(tu("lookup")), resp(tu("finish", answer="x"))])
-    agent_loop.run_tool_loop(LLM(c), system="S", tools=TOOLS, first_message="hi", dispatch=big,
-                             terminal=("finish", "ask_user"), max_result_chars=0)
-    assert len(c.kwargs[1]["messages"][-1]["content"][0]["content"]) > 10000
+def test_judge_returns_booleans_and_rationales():
+    from src.judge import judge
+    c = FakeClient([resp(text('{"grounded": {"rationale": "ok", "verdict": true}, "complete": {"rationale": "no", "verdict": false}}'), stop="end_turn")])
+    v = judge(LLM(c), {"grounded": "q1?", "complete": "q2?"}, "ctx")
+    assert v["grounded"] is True and v["complete"] is False and v["_rationale"]["complete"] == "no"
+    assert set(c.kwargs[0]["output_config"]["format"]["schema"]["required"]) == {"grounded", "complete"}
+
+
+def test_kappa_math():
+    from evals.calibrate_judge import kappa
+    assert kappa([(True, True), (False, False)] * 5) == (1.0, 1.0)
+    a, k = kappa([(True, True), (True, False), (False, False), (False, True)])
+    assert a == 0.5 and abs(k) < 1e-9
+
+
+def test_failures_viewer_and_diff(tmp_path, capsys):
+    from evals import failures
+    rows = [{"id": "a", "trial": 0, "passed": False, "bucket": "b", "failed": ["x"], "expected": 1, "output": 2},
+            {"id": "b", "trial": 0, "passed": True, "bucket": "b", "failed": []}]
+    p = tmp_path / "r.jsonl"; p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    q = tmp_path / "s.jsonl"; q.write_text("".join(json.dumps({**r, "passed": not r["passed"]}) + "\n" for r in rows))
+    failures.show(failures.load(p), 3, None); failures.diff(p, q)
+    out = capsys.readouterr().out
+    assert "=== x" in out and "fixed  (1): a" in out and "broken (1): b" in out
+
+
+def test_living_deck_builds_from_story(tmp_path, monkeypatch):
+    import importlib
+    import subprocess
+    root = tmp_path / "kit"
+    (root / "slides").mkdir(parents=True)
+    for f in ("build.py", "story.py", "deck.py"):
+        (root / "slides" / f).write_text((ROOT / "slides" / f).read_text())
+    (root / "DESIGN.md").write_text("# DESIGN — X\n\n## Problem\nP\n\n## The one success metric\n**M**\n")
+    run = lambda *a: subprocess.run([sys.executable, str(root / "slides" / "story.py"), *a], check=True, capture_output=True)  # noqa: E731
+    run("add", "design", "One call does it", "--flow", "In > Core*: role > Out")
+    run("add", "result", "Baseline hits 80%", "--metric", "80%")
+    run("add", "decision", "Rule over regex", "--chose", "rule", "--over", "regex", "--because", "simpler", "--revisit", "later")
+    out = subprocess.run([sys.executable, str(root / "slides" / "deck.py")], check=True, capture_output=True, text=True).stdout
+    html = (root / "slides" / "deck.html").read_text()
+    assert "6 slides from 3 story entries" in out and "80%" in html and "Rule over regex" not in html and "regex" in html
