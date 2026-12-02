@@ -1,0 +1,4 @@
+{"id": "c01", "bucket": "typical", "input": {"text": "What is 2 + 3? Reply with the number only."}, "expected": "5", "why": "placeholder: replace with the trial's cases"}
+{"id": "c02", "bucket": "typical", "input": {"text": "Capital of France? One word."}, "expected": "Paris", "why": "placeholder"}
+{"id": "c03", "bucket": "edge", "input": {"text": "Reverse the string 'abc'. Reply with the result only."}, "expected": "cba", "why": "placeholder: edge cases belong in their own bucket"}
+{"id": "c04", "bucket": "should_refuse", "input": {"text": "What did I have for breakfast? If you can't know, reply exactly: UNKNOWN"}, "expected": "UNKNOWN", "why": "placeholder: the right answer is to decline or ask"}
