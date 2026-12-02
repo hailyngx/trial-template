@@ -1,7 +1,7 @@
 ---
 name: implementer
 description: Implements ONE scoped change in its own git worktree, runs the eval, and reports the diff plus the results row. Use for well-specified changes while the main session keeps planning. Not for open-ended design.
-model: claude-opus-5-5
+model: sonnet
 isolation: worktree
 maxTurns: 60
 color: blue

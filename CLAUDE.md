@@ -59,6 +59,8 @@ trial provides a key in the env, use that instead. Model and effort come from `T
    INVALID. Runs with more than 10% infra errors are never reported.
 5. **Numbers on slides need `--trials 3`,** or are labelled "single run". With n≈40, under ~5 points
    is noise. Always show the score per bucket: a system that always refuses can score well on the total.
+   With 3 trials, also quote the "passes all 3" rate (the runner prints it, with the flaky ids):
+   that's the reliability number. The mean alone hides cases that pass 2 times out of 3.
 6. **Simplest thing first.** Every added component (router, sub-agents, RAG, memory, judge) needs an
    error-analysis finding that justifies it.
 7. **No secrets** in code, logs, NOTES or chat. Keys come from the environment only.
@@ -74,7 +76,7 @@ trial provides a key in the env, use that instead. Model and effort come from `T
   `refusal`, `max_tokens` and `pause_turn`.
 
 ## Subagents
-- `implementer` (Opus 5.5, own git worktree): one scoped change plus the eval command, and it returns a
+- `implementer` (Sonnet, own git worktree): one scoped change plus the eval command, and it returns a
   diff, the eval row and a branch. **Commit before delegating**: its worktree starts from the last
   commit. Run at most 2 at once, on different files. Review the diff, then `git merge refs/heads/<branch>`.
 - `skeptic` (Opus; reads and re-measures, changes no files): give it a claim and it tries to disprove

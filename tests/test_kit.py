@@ -113,3 +113,27 @@ def test_harness_baselines():
     for fn, expect in ((baselines.oracle, True), (baselines.always_none, False), (baselines.crasher, False)):
         rows = [run_eval.run_one(fn, c, 0, 10) for c in cases]
         assert all(r["passed"] is expect for r in rows), fn.__name__
+
+
+def test_runner_reports_consistency_across_trials():
+    def row(i, t, ok):
+        return {"id": i, "trial": t, "passed": ok, "bucket": "b", "failed": [], "score": float(ok),
+                "cost_usd": 0, "llm_calls": 0, "latency_s": 1, "usage": {}, "error": None}
+    pattern = {"a": (1, 1, 1), "b": (1, 0, 1), "c": (0, 0, 0), "d": (0, 0, 1)}
+    rows = [row(i, t, bool(v[t])) for i, v in pattern.items() for t in range(3)]
+    s = run_eval.summarize(rows, 3)
+    assert s["pass_all_trials"] == 25.0 and s["pass_any_trial"] == 75.0 and s["flaky"] == ["b", "d"]
+
+
+def test_big_tool_results_are_capped_for_the_model_not_the_tool():
+    def big(name, args):
+        return {"rows": "x" * 10000}
+    c = FakeClient([resp(tu("lookup")), resp(tu("finish", answer="x"))])
+    out = agent_loop.run_tool_loop(LLM(c), system="S", tools=TOOLS, first_message="hi", dispatch=big,
+                                   terminal=("finish", "ask_user"), max_result_chars=500)
+    sent = c.kwargs[1]["messages"][-1]["content"][0]["content"]
+    assert len(sent) < 600 and "truncated" in sent and out["trace"][0]["truncated"] > 9000
+    c = FakeClient([resp(tu("lookup")), resp(tu("finish", answer="x"))])
+    agent_loop.run_tool_loop(LLM(c), system="S", tools=TOOLS, first_message="hi", dispatch=big,
+                             terminal=("finish", "ask_user"), max_result_chars=0)
+    assert len(c.kwargs[1]["messages"][-1]["content"][0]["content"]) > 10000

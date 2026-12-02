@@ -18,6 +18,14 @@ description: Build the simplest end-to-end system in src/system.py (one LLM call
    - use the model and effort from env (`TRIAL_MODEL`, `TRIAL_EFFORT`);
    - for Opus 5.5, never send `thinking` or forced `tool_choice` (both return 400). Check the
      `claude-api` skill before using any API feature you're unsure of.
+   **Tool design** (if the system has tools; `examples/agent_example.py` follows this):
+   - as few tools as the task needs; wrap the trial's API rather than exposing every endpoint;
+   - each description says when to use it, gives 1–2 example calls, and states what it returns
+     (fields, units, empty case). Examples fix wrong parameters better than more prose;
+   - results are short: ids and the fields the model needs, not whole records. `run_tool_loop`
+     caps each result at 6000 chars (`max_result_chars`); if the trace shows `truncated`, make the
+     tool return less rather than raising the cap;
+   - bad input comes back as an error result the model can read and fix (the loop does this).
 3. **Tests with the fake client** (`tests/fakes.py`): the request shape, one happy path, one failure
    path. Run `.venv/bin/python -m pytest -q`, then commit.
 4. **Smoke test:** run `/paid-run smoke`, which covers 3 cases with full usage. Read every output by

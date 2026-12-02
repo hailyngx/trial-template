@@ -14,7 +14,9 @@ SYSTEM = """You help users by calling tools. Policy:
   contradictory or impossible, call ask_user with one concise question that says why."""
 
 TOOLS = [
-    {"name": "lookup", "description": "Look up a record by key. Returns the record or an error.",
+    {"name": "lookup", "description": (
+        "Look up one record by its exact key. Use it before stating any value to the user. "
+        'Example: {"key": "a"}. Returns {"key", "value"} or {"error": "not found"}.'),
      "input_schema": {"type": "object", "properties": {"key": {"type": "string"}}, "required": ["key"]}},
     {"name": "finish", "description": "Terminal. Final answer for the user.",
      "input_schema": {"type": "object", "properties": {"answer": {"type": "string"}}, "required": ["answer"]}},

@@ -33,11 +33,11 @@ The timetable, the invariants, and the API gotchas are in `CLAUDE.md`, which eve
 | `src/agent_loop.py` | Hardened tool loop: terminal tools, one nudge, time budget, spend kept on errors, trace. |
 | `src/system.py` | System under test: a one-call starter. Replace it. |
 | `examples/agent_example.py` | Wiring a tool-using agent into the same contract. |
-| `evals/` | `cases.jsonl` (placeholder), `scorer.py` (the metric), `run_eval.py` (trials, workers, INVALID flag, RESULTS.md), `baselines.py`, `check_cases.py` |
+| `evals/` | `cases.jsonl` (placeholder), `scorer.py` (the metric), `run_eval.py` (trials, workers, INVALID flag, all-trials consistency + flaky ids, RESULTS.md), `baselines.py`, `check_cases.py` |
 | `smoke.py` | 3-case paid smoke test with full usage and a full-run cost projection |
-| `tests/` | Fake-client tests for the kit (11), run by `setup.sh` |
+| `tests/` | Fake-client tests for the kit (13), run by `setup.sh` |
 | `slides/` | 19-layout deck builder (`build.py`), `check.js` (fit / fonts / arrow overlaps) |
-| `.claude/agents/` | `implementer` (Opus 5.5, worktree) and `skeptic` (Opus, disproves claims) |
+| `.claude/agents/` | `implementer` (Sonnet, worktree) and `skeptic` (Opus, disproves claims) |
 | `.claude/skills/` | The 8 phase skills above |
 | `DESIGN.md`, `NOTES.md` | One-page design template; decision log |
 | `allowlist.example.json` | Draft permission rules. **Not active**; apply them yourself if you want fewer prompts. |

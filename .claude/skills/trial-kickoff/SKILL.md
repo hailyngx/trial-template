@@ -13,6 +13,10 @@ description: Turn the trial problem in PROMPT.md into a one-page DESIGN.md (prob
      applies to, and what counts as a pass. Put guardrail metrics next to it (cost, p95 latency,
      an LLM-judged quality score) but don't optimize them.
    - **Assumptions** (each one testable) and **non-goals** (things you're explicitly not doing today).
+   - **Risks and guardrails**, 3–4 lines: untrusted input the model reads, actions it can take
+     (and which need a person to confirm), private data it sees, and the worst plausible failure
+     with the check that catches it. Untrusted input + actions + private data together is the
+     dangerous combination: say how the design keeps them apart.
    - **3 clarifying questions** for the interviewer, the ones whose answers change the design.
      Always consider:
      1. Which error costs more?
