@@ -154,7 +154,6 @@ def test_failures_viewer_and_diff(tmp_path, capsys):
 
 
 def test_living_deck_builds_from_story(tmp_path, monkeypatch):
-    import importlib
     import subprocess
     root = tmp_path / "kit"
     (root / "slides").mkdir(parents=True)

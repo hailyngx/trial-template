@@ -187,11 +187,11 @@ def blocks(y, items):
 
 TIMELINE = svg(700, 300, "".join([
     lab(10, 64, "Without", "start", "strong"), blocks(40, [("A1", "ok", 70), ("B1", "warn", 70), ("A2", "ok", 70), ("B2", "warn", 70), ("A3", "ok", 70), ("B3", "warn", 70)]),
-    f'<line x1="150" y1="92" x2="596" y2="92" class="e bad"/>', lab(373, 112, "[cost: the whole time]", kind="bad"),
+    '<line x1="150" y1="92" x2="596" y2="92" class="e bad"/>', lab(373, 112, "[cost: the whole time]", kind="bad"),
     lab(10, 184, "With", "start", "strong"), blocks(160, [("A1", "ok", 70), ("A2", "ok", 70), ("A3", "ok", 70)]),
     node(420, 160, 70, 38, "B1", None, "warn", 4), node(496, 160, 70, 38, "B2", None, "warn", 4), node(572, 160, 70, 38, "B3", None, "warn", 4),
     lab(256, 222, "[moved earlier]"),
-    f'<line x1="420" y1="212" x2="642" y2="212" class="e bad"/>', lab(531, 232, "[cost: shorter]", kind="bad"),
+    '<line x1="420" y1="212" x2="642" y2="212" class="e bad"/>', lab(531, 232, "[cost: shorter]", kind="bad"),
     node(150, 262, 18, 18, "", None, "ok", 3), lab(176, 276, "phase A (low risk)", "start"),
     node(300, 262, 18, 18, "", None, "warn", 3), lab(326, 276, "phase B (disruptive)", "start"),
 ]))

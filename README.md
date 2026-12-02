@@ -47,7 +47,8 @@ The timetable, the invariants, and the API gotchas are in `CLAUDE.md`, which eve
 | `examples/agent_example.py` | Wiring a tool-using agent into the same contract. |
 | `evals/` | `cases.jsonl` (placeholder), `scorer.py` (the metric), `run_eval.py` (trials, workers, INVALID flag, RESULTS.md), `baselines.py`, `check_cases.py` |
 | `smoke.py` | 3-case paid smoke test with full usage and a full-run cost projection |
-| `tests/` | Fake-client tests for the kit (16), run by `setup.sh` |
+| `tests/` | All free, run by `setup.sh` and `pytest -q`: `test_kit.py` (fake-client tests of the loop, runner, judge, deck), `test_scorer.py` (pins the metric: fill in `KNOWN` at `/build-eval`), `test_invariants.py` (no labels in the system, SDK only in `src/llm.py`, no keys on disk, paid scripts import-safe), `test_project.py` (lints skills, agents and docs, plus ruff) |
+| `ruff.toml` | Bug-only lint (pyflakes + syntax errors, no style). `slides/` must parse as Python 3.9 |
 | `slides/` | **Living deck**: `story.py` (log), `deck.py` (builds the talk from DESIGN + RESULTS + log, presentation-size type); `build.py` (19 layouts + diagram helpers); `check.js` (fit / fonts / arrow overlaps) |
 | `.claude/agents/` | `implementer` (Sonnet, worktree), `skeptic` (Opus, disproves claims), `triager` (Sonnet, failure root causes), `crosscheck` (Codex CLI second opinion, falls back to fresh-context review) |
 | `.claude/skills/` | The 8 phase skills above + `/slide-note` |

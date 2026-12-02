@@ -60,8 +60,9 @@ fi
 echo "1/6 python env"
 make_venv
 
-echo "2/6 kit tests (fake client, no network)"
-.venv/bin/python -m pytest -q 2>&1 | tail -1
+echo "2/6 tests + lint (kit, scorer, invariants, skills/agents/docs, ruff; no network)"
+if out=$(.venv/bin/python -m pytest -q 2>&1); then ok "$(echo "$out" | tail -1)"
+else echo "$out" | grep -E "^(FAILED|ERROR|E  )" | head -30; echo "  tests failed: fix them before you start"; exit 1; fi
 
 echo "3/6 harness self-test"
 .venv/bin/python evals/check_cases.py >/dev/null && ok "cases.jsonl is well formed"

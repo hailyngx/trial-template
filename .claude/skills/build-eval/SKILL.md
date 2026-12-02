@@ -26,6 +26,12 @@ The number is only as good as the harness. Prove the harness before trusting any
   fact or id shown to the user must come from a tool or data source in that run.
 - Each check returns True / False / **None when it doesn't apply**, so it can't pass vacuously.
 - Return `{"passed", "score", "checks", "failed"}`. One headline metric.
+- **Pin its meaning in `tests/test_scorer.py`:** replace the starter `KNOWN` examples with ones you
+  (the user, not the model that wrote the scorer) write for this problem: 3+ correct outputs, 3+
+  near-misses that must fail (one fact wrong, a constraint just over the limit, asks when it should
+  answer and the reverse), each naming the check that catches it, and 1 where a check is None.
+  `.venv/bin/python -m pytest -q tests/test_scorer.py` must pass. The contract tests in that file also
+  prove, on every case, that the oracle passes and an empty output fails.
 - If quality needs judgment (tone, helpfulness, facts in free text), use `src/judge.py` (yes/no criteria)
   as a *separate* reported number. Label about 20 outputs yourself, then run
   `evals/calibrate_judge.py labels.jsonl`. Trust it only at kappa ≥ 0.6. It is never part of the headline metric.
@@ -39,5 +45,5 @@ to `evals/baselines.py` (rules, regex or the majority answer, no LLM) and record
 `--system evals.baselines:floor --label "floor"`. That's the number the real system must beat.
 
 ## 4. Freeze it
-Commit: `git commit -am "Eval set + scorer"`. Then `/slide-note eval` (case mix + harness self-test numbers). From now on, never edit cases or the scorer to move a
+Run `.venv/bin/python -m pytest -q` (all green), then commit: `git commit -am "Eval set + scorer"`. Then `/slide-note eval` (case mix + harness self-test numbers). From now on, never edit cases or the scorer to move a
 number. A genuinely wrong label gets fixed openly: say so in NOTES.md and re-run every row you'll compare.

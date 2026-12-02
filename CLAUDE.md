@@ -26,7 +26,8 @@ doing and why. The interviewer reads the transcript as well as the code.
 ## Commands
 ```bash
 bash setup.sh                                                        # once: venv, deps, tests, git, key check (free)
-.venv/bin/python -m pytest -q                                        # kit + system tests (fake client, free)
+.venv/bin/python -m pytest -q                                        # all checks, free: kit, scorer, invariants, skill/doc lint, ruff
+.venv/bin/ruff check . [--fix]                                       # bug-only lint (pyflakes + syntax; slides/ must parse as 3.9)
 .venv/bin/python evals/check_cases.py                                # case file sanity (free)
 .venv/bin/python evals/run_eval.py --system evals.baselines:oracle --no-record   # harness proof (free)
 .venv/bin/python evals/failures.py [--bucket b] [--diff A.jsonl B.jsonl]   # failures with traces / which cases flipped (free)
@@ -71,6 +72,11 @@ trial provides a key in the env, use that instead. Model and effort come from `T
 6. **Simplest thing first.** Every added component (router, sub-agents, RAG, memory, judge) needs an
    error-analysis finding that justifies it.
 7. **No secrets** in code, logs, NOTES or chat. Keys come from the environment only.
+
+`tests/test_invariants.py` checks 2, 4 (paid scripts run only under `__main__`) and 7, plus "only
+`src/llm.py` imports the SDK". `tests/test_scorer.py` pins the metric. `tests/test_project.py` lints
+the skills, agents and docs (names, `/paid-run` user-only, reviewers can't edit, every path a doc
+mentions exists). If one fails, fix the code or the doc. Never weaken the test.
 
 ## Claude API (when the system uses Claude)
 - Use `src/llm.py`. Never call `anthropic` directly elsewhere. Consult the `claude-api` skill before

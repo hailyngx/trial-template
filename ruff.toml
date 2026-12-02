@@ -1,0 +1,14 @@
+# Bug-finding rules only, no style: this must never slow you down on the day.
+#   F  = pyflakes: undefined names, unused imports/variables, f-strings without placeholders, ...
+#   E9 = syntax errors, including syntax the target Python version can't parse.
+# Run: .venv/bin/ruff check .        (also runs inside pytest: tests/test_project.py)
+target-version = "py310"   # the .venv; src/ and evals/ need 3.10+ anyway (the SDK does)
+extend-exclude = [".claude/worktrees", "results"]
+
+# slides/ runs on the system python3 (3.9 on macOS), so it must parse as 3.9:
+# no backslashes or nested same-type quotes inside f-strings, no match statements, no `X | Y` at runtime.
+[per-file-target-version]
+"slides/*.py" = "py39"
+
+[lint]
+select = ["F", "E9"]
